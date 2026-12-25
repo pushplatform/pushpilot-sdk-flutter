@@ -17,7 +17,7 @@ class PushPilotExample extends StatelessWidget {
         body: Center(
           child: Text(
             '${sdk.runtimeType} готов к настройке.\n'
-            'Укажите UUID приложения, URL API и клиентский ключ по README.',
+            'Укажите Application ID из кабинета PushPilot.',
             textAlign: TextAlign.center,
           ),
         ),

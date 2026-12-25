@@ -1,16 +1,16 @@
-# Выпуск SDK 2.0.5
+# Выпуск SDK 2.0.6
 
 Версия плагина должна совпадать в pubspec.yaml, Android Gradle и iOS podspec. Нативные зависимости имеют собственные версии.
 Инструкции установки и настройки приложения находятся в README.md;
 изменения интеграции звонков — в docs/MIGRATION_2.md.
 
-1. Согласуйте pubspec.yaml, Android Gradle и iOS podspec: версия плагина 2.0.5, Android SDK — 2.0.4, iOS SDK — 2.0.3.
+1. Сверьте версии в pubspec.yaml, Android Gradle и iOS podspec. Для плагина 2.0.6 нужны Android SDK 2.0.5 и iOS SDK 2.0.4.
 2. Выполните `flutter pub get`, `flutter analyze` и `flutter test`.
-3. Соберите Android и iOS приложения с подключённым плагином и Android SDK 2.0.4 и iOS SDK 2.0.3.
+3. Соберите Android и iOS приложения с подключенным плагином и Android SDK 2.0.5 и iOS SDK 2.0.4.
 4. Проверьте `flutter pub publish --dry-run` и содержимое архива.
 5. Workflow `flutter-sdk-release` запускается вручную; параметр `publish` управляет публикацией в pub.dev.
 
-Flutter-пакет подключает Android SDK из публичного Maven-репозитория и iOS SDK через CocoaPods. Основной iOS SDK подключается плагином транзитивно. Отдельному Notification Service Extension нужен свой target с PushPlatformExtension совместимой ветки 2.x; пример приведён в README.md.
+Flutter-пакет подключает Android SDK из публичного Maven-репозитория и iOS SDK через CocoaPods. Основной iOS SDK подключается плагином транзитивно. Отдельному Notification Service Extension нужен свой target с PushPlatformExtension совместимой ветки 2.x; пример приведен в README.md.
 
 ## Обязательные условия выпуска
 
@@ -22,6 +22,6 @@ Flutter-пакет подключает Android SDK из публичного Ma
 6. Опубликуйте стабильный GitHub Release и проверьте последующие workflow, если они запускаются публикацией.
 7. Проверьте все затронутые основные каталоги и worktree: `git status --porcelain --untracked-files=all` должен быть пуст, все коммиты должны быть доступны в origin.
 
-Красная или незавершённая обязательная проверка блокирует публикацию. Наличие незакоммиченных файлов блокирует публикацию и завершение работы. Публикация пакетов в реестры выполняется отдельной штатной процедурой; GitHub Release сам по себе её не запускает.
+Красная или незавершенная обязательная проверка блокирует публикацию. Наличие незакоммиченных файлов блокирует публикацию и завершение работы. Публикация пакетов в реестры выполняется отдельной штатной процедурой; GitHub Release сам по себе ее не запускает.
 
 Перед публикацией выполните `python3 scripts/verify-native-publication.py`: обе CocoaPods-зависимости и Android AAR должны быть доступны в публичных реестрах. Проверки CI собирают отдельные iOS и Android приложения без Git/path-подмен нативных SDK.

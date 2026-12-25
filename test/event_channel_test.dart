@@ -105,6 +105,19 @@ void main() {
       expect(state, StateChange.initialized);
     });
 
+    test('registration errors preserve the state stream and expose the code', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockStreamHandler(stateEventChannel,
+              MockStreamHandler.inline(onListen: (_, sink) {
+        sink.success({'state': 'error', 'code': 'NETWORK_ERROR'});
+        return null;
+      }));
+      final state = sdk.onStateChange.first;
+      final code = sdk.onRegistrationError.first;
+      expect(await state, StateChange.error);
+      expect(await code, 'NETWORK_ERROR');
+    });
+
     test('onStateChange handles all state values', () async {
       final states = [
         'initialized',

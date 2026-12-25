@@ -148,6 +148,7 @@ public class FlutterPushPlatformPlugin: NSObject, FlutterPlugin {
 
         sdk = PushPlatform.shared
         sdk?.delegate = self
+        sdk?.setDiagnosticWrapper("flutter_ios", version: "2.0.6")
         sdk?.initialize(options) { configurationResult in
             switch configurationResult {
             case .success:
@@ -441,7 +442,7 @@ extension FlutterPushPlatformPlugin: PushPlatformDelegate {
 
     public func didFailRegisterTokens(error: SDKError) {
         // Report error via state channel
-        emit("state", "error")
+        emit("state", ["state": "error", "code": mapErrorCode(error)])
     }
 
     public func didReceiveNotification(_ notification: ParsedNotification, context: NotificationContext) {

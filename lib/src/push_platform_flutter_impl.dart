@@ -59,14 +59,12 @@ class PushPlatformFlutter {
   Stream<PushMessage>? _onNotificationOpened;
   Stream<NotificationDisplayEvent>? _onNotificationWillDisplay;
   Stream<String>? _onPushToken;
-  Stream<StateChange>? _onStateChange;
+  late final Stream<dynamic> _states = _stateEventChannel.receiveBroadcastStream();
   StreamController<NotificationDisplayEvent>? _displayController;
   StreamSubscription<dynamic>? _displaySource;
 
-  /// Initialize with an application id, or with `{applicationId, url, environment}`.
-  /// A string uses https://api.pushpilot.ru and omits environment.
-  /// Custom url does not imply development; storage is production unless
-  /// `environment` is set explicitly (legacy). APNs sandbox comes from the profile.
+  /// Initialize with an application ID or [InitializeOptions].
+  /// The provisioning profile determines the APNs environment.
   /// A second call returns success.
   Future<void> initialize(Object config) async {
     final Map<String, dynamic> args;
@@ -242,10 +240,14 @@ class PushPlatformFlutter {
   ///
   /// Emits [StateChange] events when the SDK state changes
   /// (initialized, permissions granted/denied, logged in/out, etc.).
-  Stream<StateChange> get onStateChange {
-    _onStateChange ??= _stateEventChannel.receiveBroadcastStream().map(
-          (event) => StateChangeExtension.fromJson(event as String),
-        );
-    return _onStateChange!;
-  }
+  Stream<StateChange> get onStateChange => _states.map(
+        (event) => StateChangeExtension.fromJson(
+          event is Map ? event['state'] as String : event as String,
+        ),
+      );
+
+  /// Native code for a failed registration. StateChange.error is still emitted.
+  Stream<String> get onRegistrationError => _states
+      .where((event) => event is Map && event['code'] is String)
+      .map((event) => event['code'] as String);
 }

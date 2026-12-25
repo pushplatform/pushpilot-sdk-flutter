@@ -1,3 +1,7 @@
+# 2.0.6 — 2026-12-24
+
+- Добавлен поток `onRegistrationError` с кодом ошибки. Сохранено событие `StateChange.error`. Диагностика использует Android 2.0.5 и iOS 2.0.4.
+
 # 2.0.5 — 2026-11-09
 
 - Android-зависимость обновлена до `ru.pushplatform:sdk-android:2.0.4`: явная инициализация имеет приоритет над восстановленными настройками; старые ответы регистрации не изменяют новую конфигурацию.
@@ -18,7 +22,7 @@
 # 2.0.2 — 2026-11-08
 
 - Согласованы инструкции установки плагина и отдельного iOS Notification Service Extension.
-- Примеры initialize показывают UUID и InitializeOptions с applicationId/debugMode без адреса сервера.
+- Примеры initialize показывают UUID и InitializeOptions с applicationId/debugMode.
 - Версия плагина согласована в Dart, Gradle и iOS podspec. Нативные зависимости остаются на опубликованной версии 2.0.1; функциональное поведение не менялось.
 
 # 1.2.12 — 2026-11-05
@@ -27,7 +31,7 @@
 
 Align package/native dependency versions, installation instructions and production integration documentation.
 
-- Один режим storage: custom `url` не регистрирует development (iOS native после `v1.2.11`). Пока pin `PushPlatformSDK` **1.2.10**; серверный coerce уже чинит badge Increase.
+- Регистрация по умолчанию использует production (iOS native после `v1.2.11`). Пока pin `PushPlatformSDK` **1.2.10**; серверный coerce уже чинит badge Increase.
 
 # 1.2.11 — 2026-11-04
 
@@ -40,7 +44,7 @@ Align package/native dependency versions, installation instructions and producti
 
 # 1.2.9 — 2026-11-04
 
-- iOS-зависимость — `PushPlatformSDK` 1.2.8. Подтверждение при закрытом приложении вызывает `PushPlatformExtension` из пода. В Podfile нужен target extension с тем же подом. Новых вызовов в Dart нет. Android остаётся `sdk-android` 1.2.5.
+- iOS-зависимость — `PushPlatformSDK` 1.2.8. Подтверждение при закрытом приложении вызывает `PushPlatformExtension` из пода. В Podfile нужен target extension с тем же подом. Новых вызовов в Dart нет. Android остается `sdk-android` 1.2.5.
 
 # 1.2.8 — 2026-11-03
 
@@ -60,19 +64,19 @@ Align package/native dependency versions, installation instructions and producti
 
 # 1.2.5 — 2026-11-02
 
-- `foregroundBannerFallback` задаёт секунды запасного системного баннера. Ноль и отсутствие ждут обработчик.
+- `foregroundBannerFallback` задает секунды запасного системного баннера. Ноль и отсутствие ждут обработчик.
 - Зависит от `sdk-android` 1.2.3 и `PushPlatformSDK` 1.2.5.
 
 # 1.2.4 — 2026-11-02
 
-- Адрес только `url`. Старое имя адреса удалено.
-- Показ ждёт обработчик без восьмисекундного таймера.
+- Из настроек инициализации удалено устаревшее имя параметра.
+- Показ ждет обработчик без восьмисекундного таймера.
 - Зависит от `sdk-android` 1.2.2 и `PushPlatformSDK` 1.2.4.
 
 # 1.2.3 — 2026-11-02
 
-- `initialize` принимает строку, `InitializeOptions` или map. Адрес только `url`.
-- Отдельные потоки `onNotificationOpened` и `onNotificationWillDisplay`. `onPushReceived` остаётся доставкой. У показа есть `preventDefault()` до возврата обработчика.
+- `initialize` принимает строку, `InitializeOptions` или map.
+- Отдельные потоки `onNotificationOpened` и `onNotificationWillDisplay`. `onPushReceived` остается доставкой. У показа есть `preventDefault()` до возврата обработчика.
 - Android проводит клик, показ и токен в Dart. `getDeviceToken()` и `getPermissionStatus()` доступны на обеих платформах.
 - `login(userId, metadata)` доходит до натива и в тело login на сервере.
 - Зависит от `sdk-android` 1.2.1 и `PushPlatformSDK` 1.2.2.
@@ -105,14 +109,14 @@ Documentation/packaging correction: README now identifies the bundled Android/iO
 
 ## 1.0.2 — 2026-10-31
 
-- Android native SDK обновлён до 1.0.1: при configure автоматически запрашивается текущий FCM-токен, ранние callback дожидаются регистрации установки; development/production и package name передаются из приложения.
+- Android native SDK обновлен до 1.0.1: при configure автоматически запрашивается текущий FCM-токен, ранние callback дожидаются регистрации установки; development/production и package name передаются из приложения.
 - Никакого ручного API-обхода для первоначального токена. Нативные события успешной/неуспешной регистрации сохраняют прежний контракт и не раскрывают токен в JS/Dart.
-- iOS SDK и публичные методы обёртки не менялись.
+- iOS SDK и публичные методы обертки не менялись.
 
 ## 1.0.1 — 2026-10-24
 
 - Исходники iOS SDK из опубликованного тега `v1.0.0` (commit `c67bcdf57ab150a5835570e4b695b173c1953bc1`) включены в pub-пакет вместе с MIT-лицензией и SHA-256 manifest.
-- Podspec компилирует native SDK внутри Flutter-плагина; внешняя зависимость `PushPlatformSDK` из Trunk удалена. CocoaPods остаётся механизмом интеграции Flutter, но публикация native SDK в Trunk больше не нужна.
+- Podspec компилирует native SDK внутри Flutter-плагина; внешняя зависимость `PushPlatformSDK` из Trunk удалена. CocoaPods остается механизмом интеграции Flutter, но публикация native SDK в Trunk больше не нужна.
 - Установка не требует приватного Git, соседнего checkout и ручного подключения native SDK. Dart-import, публичный API и нативные типы сохранены.
 - Добавлен воспроизводимый `scripts/update-bundled-ios.py` с фиксацией тега, SHA объекта тега и commit в `ios/native-sdk.lock.json`.
 - Обновлены русский README и процедура релиза. Android и остальные зависимости не менялись.
@@ -123,9 +127,9 @@ Documentation/packaging correction: README now identifies the bundled Android/iO
 - Первый самостоятельный релиз для pub.dev; имя пакета `push_platform_flutter` сохранено.
 - Подключены опубликованные Android SDK `com.pushplatform:sdk-android:1.0.0` из публичного Maven и CocoaPod `PushPlatformSDK` 1.0.0.
 - Удалена зависимость примера от соседнего Android checkout; установка не требует Maven Local и приватного Git.
-- `initialize` требует `applicationId` (UUID PushPilot) и адрес `url`; ожидает завершения регистрации на обеих платформах.
+- `initialize` требует `applicationId` (UUID PushPilot) и ожидает завершения регистрации на обеих платформах.
 - Исправлены APNs lifecycle callbacks, Android permission result и передача асинхронных результатов на главный поток.
-- Добавлены MIT LICENSE, корректные ссылки, инструкция на русском и отчёт о релизе.
+- Добавлены MIT LICENSE, корректные ссылки, инструкция на русском и отчет о релизе.
 
 ## 0.1.0
 

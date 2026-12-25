@@ -200,6 +200,7 @@ class FlutterPushPlatformPlugin : FlutterPlugin, ActivityAware, MethodChannel.Me
         }
 
         try {
+            sdk.setDiagnosticWrapper("flutter_android", "2.0.6")
             sdk.initialize(
                 context,
                 PushPlatform.InitializeOptions(
@@ -214,7 +215,8 @@ class FlutterPushPlatformPlugin : FlutterPlugin, ActivityAware, MethodChannel.Me
                     configurationResult.fold(
                         onSuccess = { result.success(null) },
                         onFailure = { error ->
-                            stateEventSink?.success("error")
+                            stateEventSink?.success(mapOf("state" to "error", "code" to
+                                if (error is SdkError) mapSdkErrorCode(error) else "CONFIGURATION_FAILED"))
                             result.error(
                                 if (error is SdkError) mapSdkErrorCode(error) else "CONFIGURATION_FAILED",
                                 "PushPilot initialization failed", null
@@ -442,7 +444,7 @@ class FlutterPushPlatformPlugin : FlutterPlugin, ActivityAware, MethodChannel.Me
         }
 
         override fun didFailToRegisterFcmToken(error: SdkError) {
-            plugin.mainHandler.post { plugin.emit("state", "error") }
+            plugin.mainHandler.post { plugin.emit("state", mapOf("state" to "error", "code" to plugin.mapSdkErrorCode(error))) }
         }
 
         override fun didReceiveNotification(notification: ParsedNotification, isInForeground: Boolean) {
