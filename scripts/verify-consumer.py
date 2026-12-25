@@ -1,12 +1,14 @@
 """Build an isolated Flutter consumer with public dependencies or explicit branch sources."""
 from pathlib import Path
-import argparse, json, os, re, shutil, subprocess, tempfile
+import argparse, hashlib, json, os, re, shutil, subprocess, tempfile
 parser = argparse.ArgumentParser()
 parser.add_argument('--platform', choices=['ios', 'android'], required=True)
 parser.add_argument('--published', action='store_true', help='Install this version from pub.dev instead of local plugin source')
 parser.add_argument('--native-source', type=Path, help='Build against checked-out native sources for branch CI only')
 args = parser.parse_args()
 source = args.native_source.resolve() if args.native_source else None
+if source and args.platform == 'ios':
+    parser.error('iOS uses the bundled SDK. Check its source with update-bundled-ios.py --check.')
 if source and args.published:
     parser.error('Published consumers must resolve native dependencies from public registries')
 root = Path(__file__).resolve().parent.parent
@@ -34,25 +36,18 @@ if args.platform == 'ios':
     if not podfile.exists():
         sdk = Path(shutil.which('flutter')).resolve().parent.parent
         shutil.copyfile(sdk / 'packages/flutter_tools/templates/cocoapods/Podfile-ios', podfile)
-    if source:
-        target = "target 'Runner' do"
-        text = podfile.read_text()
-        assert text.count(target) == 1, 'Expected one Runner target'
-        local = ''.join(f'\n  pod "{pod}", :path => {json.dumps(str(source))}' for pod in ['PushPlatformExtension', 'PushPlatformSDK'])
-        podfile.write_text(text.replace(target, target + local))
-    subprocess.run(['pod', 'install'] + ([] if source else ['--repo-update']), cwd=consumer / 'ios', env=env, check=True)
+    # Flutter downloads its iOS engine before running pod install on a fresh machine.
     run('flutter', 'build', 'ios', '--simulator', '--debug', '--no-codesign')
     lock = json.loads(subprocess.check_output(['ruby', '-ryaml', '-rjson', '-e', 'puts JSON.generate(YAML.load_file(ARGV[0]))', str(consumer / 'ios/Podfile.lock')], text=True))
-    native = re.search(r"s\.dependency 'PushPlatformSDK', '([^']+)'", (root / 'ios/push_platform_flutter.podspec').read_text())[1]
     pods = [p if isinstance(p, str) else next(iter(p)) for p in lock['PODS']]
-    for name in ['PushPlatformSDK', 'PushPlatformExtension']:
-        assert f'{name} ({native})' in pods, 'Wrong public pod version'
-        if source:
-            external = lock['EXTERNAL SOURCES'][name]
-            assert (consumer / 'ios' / (external.get('path') or external[':path'])).resolve() == source, 'Unexpected pod path'
-            continue
-        assert name not in lock.get('EXTERNAL SOURCES', {}), 'Native SDK source override hides a registry failure'
-        assert any(name in names for repo, names in lock['SPEC REPOS'].items() if repo in ['trunk', 'https://cdn.cocoapods.org/']), 'Native SDK must resolve from public CocoaPods'
+    assert f'push_platform_flutter ({version})' in pods, 'Unexpected Flutter plugin version'
+    assert not any(p.startswith(('PushPlatformSDK (', 'PushPlatformExtension (')) for p in pods), 'Unexpected external SDK'
+    installed = consumer / 'ios/.symlinks/plugins/push_platform_flutter/ios'
+    assert (installed / 'native-sdk.lock.json').read_bytes() == (root / 'ios/native-sdk.lock.json').read_bytes()
+    bundled = installed / 'Bundled/PushPlatformSDK'
+    expected = json.loads((root / 'ios/Bundled/PushPlatformSDK/manifest.json').read_text())
+    for name, digest in expected['sha256'].items():
+        assert hashlib.sha256((bundled / name).read_bytes()).hexdigest() == digest, name
 else:
     if source:
         # Use the same AAR and generated POM as the SDK, without signing or publishing.
@@ -89,4 +84,4 @@ allprojects {
         assert native == version_android, 'Plugin and source versions differ'
     assert f'ru.pushplatform:sdk-android:{native}' in result, 'Wrong Maven version'
     print(result)
-print(f"Consumer build passed: Flutter {version}, {args.platform}, published={args.published}, native={source or 'public'}")
+print(f"Consumer build passed: Flutter {version}, {args.platform}, published={args.published}, native={source or ('bundled' if args.platform == 'ios' else 'public')}")

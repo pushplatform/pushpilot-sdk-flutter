@@ -5,12 +5,14 @@
 изменения интеграции звонков — в docs/MIGRATION_2.md.
 
 1. Сверьте версии в pubspec.yaml, Android Gradle и iOS podspec. Для плагина 2.0.6 нужны Android SDK 2.0.5 и iOS SDK 2.0.4.
-2. Выполните `flutter pub get`, `flutter analyze` и `flutter test`.
+2. На Flutter 3.47+ выполните `flutter pub get`, `flutter analyze`, `flutter test` и отдельно `flutter test` в example.
 3. Соберите Android и iOS приложения с подключенным плагином и Android SDK 2.0.5 и iOS SDK 2.0.4.
 4. Проверьте `flutter pub publish --dry-run` и содержимое архива.
 5. Workflow `flutter-sdk-release` запускается вручную; параметр `publish` управляет публикацией в pub.dev.
 
-Flutter-пакет подключает Android SDK из публичного Maven-репозитория и iOS SDK через CocoaPods. Основной iOS SDK подключается плагином транзитивно. Отдельному Notification Service Extension нужен свой target с PushPlatformExtension совместимой ветки 2.x; пример приведен в README.md.
+Flutter-пакет подключает Android SDK из публичного Maven-репозитория. CocoaPods компилирует Swift-исходники iOS SDK внутри плагина. Для отдельного Notification Service Extension подключите PushPlatformExtension из того же Git-тега по примеру в README.md.
+
+При обновлении iOS SDK укажите версию, тег, SHA тега и коммита в `ios/native-sdk.lock.json`. Выполните `python3 scripts/update-bundled-ios.py --ios-repo ../pushpilot-sdk-ios`. Добавьте в коммит весь каталог `ios/Bundled` с лицензией и манифестом и сам lock-файл.
 
 ## Обязательные условия выпуска
 
@@ -24,6 +26,6 @@ Flutter-пакет подключает Android SDK из публичного Ma
 
 Красная или незавершенная обязательная проверка блокирует публикацию. Наличие незакоммиченных файлов блокирует публикацию и завершение работы. Публикация пакетов в реестры выполняется отдельной штатной процедурой; GitHub Release сам по себе ее не запускает.
 
-В ветках и pull request CI собирает два приложения с исходниками SDK из точных коммитов в матрице `.github/workflows/ci.yml`. Обновляйте SHA при изменении нативного кода. Для локальной проверки передайте `--native-source ../pushpilot-sdk-ios` или `--native-source ../pushpilot-sdk-android` в `scripts/verify-consumer.py` вместе с соответствующим `--platform`.
+В ветках и pull request CI собирает Android по SHA из матрицы `.github/workflows/ci.yml`. Локальная команда — `python3 scripts/verify-consumer.py --platform android --native-source ../pushpilot-sdk-android`. iOS всегда проверяется командой `python3 scripts/verify-consumer.py --platform ios` с исходниками из пакета.
 
-Проверка по тегу, ручной запуск `flutter-sdk-ci` и выпуск через `flutter-sdk-release` требуют обе библиотеки CocoaPods и Android AAR в публичных реестрах. Перед публикацией в pub.dev CI собирает приложения с реальными зависимостями без локальных подстановок. Проверить доступность версий отдельно можно командой `python3 scripts/verify-native-publication.py`.
+Проверка по тегу, ручная проверка и выпуск сверяют комплект iOS с публичным Git-тегом и проверяют AAR в Maven. Если Android SDK ещё не опубликован, сначала выпустите его через `./scripts/publish-maven.sh` из репозитория Android. Для проверки обеих зависимостей используйте `python3 scripts/verify-native-publication.py`.

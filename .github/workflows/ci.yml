@@ -29,7 +29,10 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      - name: Verify public CocoaPods and Maven artifacts
+      - name: Test example
+        working-directory: example
+        run: flutter test
+      - name: Verify bundled iOS sources against Git tag and public Maven artifacts
         if: env.PUBLIC_DEPS == 'true'
         run: python3 scripts/verify-native-publication.py
 
@@ -44,7 +47,6 @@ jobs:
             sha: '804a91f1b6e036172803ad7e4351d5f78474a0e6'
           - os: macos-26-intel
             platform: ios
-            sha: '0dd04f39c668302f340ffb36bd7172ad0783f751'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -52,7 +54,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/checkout@v6
-        if: env.PUBLIC_DEPS != 'true'
+        if: matrix.platform == 'android' && env.PUBLIC_DEPS != 'true'
         with:
           repository: pushplatform/pushpilot-sdk-${{ matrix.platform }}
           ref: ${{ matrix.sha }}
@@ -72,9 +74,9 @@ jobs:
           ruby-version: '3.3'
       - run: gem install cocoapods -v 1.16.2 --no-document
         if: matrix.platform == 'ios'
-      - name: Build consumer with pinned native source
-        if: env.PUBLIC_DEPS != 'true'
+      - name: Build consumer with pinned Android source
+        if: matrix.platform == 'android' && env.PUBLIC_DEPS != 'true'
         run: python3 scripts/verify-consumer.py --platform ${{ matrix.platform }} --native-source .release-check/native
-      - name: Build consumer with published dependencies
-        if: env.PUBLIC_DEPS == 'true'
+      - name: Build consumer with bundled iOS SDK or published Android SDK
+        if: matrix.platform == 'ios' || env.PUBLIC_DEPS == 'true'
         run: python3 scripts/verify-consumer.py --platform ${{ matrix.platform }}

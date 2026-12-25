@@ -1,7 +1,6 @@
 import Flutter
 import UIKit
 import UserNotifications
-import PushPlatformSDK
 
 /// Flutter plugin for Push Platform iOS SDK
 ///
