@@ -1,45 +1,77 @@
-name: flutter-sdk-release
+name: GitHub Release
+
 on:
-  workflow_dispatch:
-    inputs:
-      publish:
-        description: Publish push_platform_flutter to pub.dev
-        required: true
-        type: boolean
-        default: false
+  workflow_run:
+    workflows: [flutter-sdk-ci]
+    branches: [main]
+    types: [completed]
+
 permissions:
   contents: read
+
+concurrency:
+  group: flutter-github-release
+  cancel-in-progress: false
+
 jobs:
-  verify:
-    uses: ./.github/workflows/ci.yml
-    with:
-      public_dependencies: true
-  pub:
-    needs: verify
-    if: inputs.publish && github.ref == 'refs/heads/main'
-    timeout-minutes: 20
+  release:
+    name: Create tag and GitHub Release
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/ci.yml'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v6
-      - uses: subosito/flutter-action@v2
         with:
-          channel: stable
-      - run: flutter pub get
-      - name: Publish to pub.dev
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Release the exact revision verified by CI
         env:
-          PUB_CREDENTIALS: ${{ secrets.PUB_CREDENTIALS }}
+          GH_TOKEN: ${{ github.token }}
+          VERIFIED_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          set -eu
-          version=$(awk '/^version:/{print $2; exit}' pubspec.yaml)
-          code=$(curl -sS -o /dev/null -w '%{http_code}' "https://pub.dev/api/packages/push_platform_flutter/versions/${version}")
-          if [ "$code" = "200" ]; then
-            echo "pub.dev already has ${version}"
+          set -euo pipefail
+          version=$(awk '/^version:/ {print $2}' pubspec.yaml)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Invalid stable version"; exit 1; }
+          tag="v$version"
+          sha=$(git rev-parse HEAD)
+          [[ "$sha" == "$VERIFIED_SHA" ]] || { echo "::error::Unexpected checkout revision"; exit 1; }
+          main=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$sha" != "$main" ]]; then
+            echo "Skipping superseded main revision $sha."
             exit 0
           fi
-          if [ -z "${PUB_CREDENTIALS}" ]; then
-            echo "PUB_CREDENTIALS is not set, so ${version} cannot be published" >&2
+          notes="$RUNNER_TEMP/notes.md"
+          awk -v v="$version" '/^# / {active=($2==v); next} active {print}' CHANGELOG.md > "$notes"
+          grep -q '[^[:space:]]' "$notes" || { echo "::error::Missing CHANGELOG.md entry for $version"; exit 1; }
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -r --arg tag "$tag" '.[] | select(.tag_name==$tag) | if .draft or .prerelease then "draft" else "published" end')
+          if [[ -n "$release" && "$release" != published ]]; then
+            echo "::error::Review the existing draft or prerelease for $tag."
             exit 1
           fi
-          mkdir -p "$HOME/.config/dart"
-          printf '%s' "$PUB_CREDENTIALS" > "$HOME/.config/dart/pub-credentials.json"
-          flutter pub publish --force
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            target=$(git rev-parse "refs/tags/$tag^{commit}")
+            if [[ "$target" != "$sha" && "$release" != published ]]; then
+              echo "::error::$tag already points to $target, refusing to replace it."
+              exit 1
+            fi
+          elif [[ -n "$release" ]]; then
+            echo "::error::Release $tag has no corresponding tag. Restore the original tag."
+            exit 1
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f ref="refs/tags/$tag" -f sha="$sha" --silent
+          fi
+          if [[ -z "$release" ]]; then
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --title "PushPilot Flutter SDK $version" --notes-file "$notes"
+          fi
+          echo "### [Flutter $version]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"

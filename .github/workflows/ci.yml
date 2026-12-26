@@ -3,19 +3,13 @@ on:
   push:
   pull_request:
   workflow_dispatch:
-  workflow_call:
-    inputs:
-      public_dependencies:
-        type: boolean
-        default: true
 
 permissions:
   contents: read
 
-# Branches build the actual native sources before distribution. Tags, manual
-# checks and releases must install the published versions without overrides.
+# Release candidates must pass with the same dependencies as installed apps.
 env:
-  PUBLIC_DEPS: ${{ inputs.public_dependencies || github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
+  PUBLIC_DEPS: ${{ github.ref == 'refs/heads/main' || github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
 
 jobs:
   analyze:
