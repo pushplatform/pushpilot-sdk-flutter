@@ -72,6 +72,6 @@ jobs:
               -f ref="refs/tags/$tag" -f sha="$sha" --silent
           fi
           if [[ -z "$release" ]]; then
-            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --title "PushPilot Flutter SDK $version" --notes-file "$notes"
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --title "v$version" --notes-file "$notes"
           fi
           echo "### [Flutter $version]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"
