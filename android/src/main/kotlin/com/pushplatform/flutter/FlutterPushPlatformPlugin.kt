@@ -200,7 +200,7 @@ class FlutterPushPlatformPlugin : FlutterPlugin, ActivityAware, MethodChannel.Me
         }
 
         try {
-            sdk.setDiagnosticWrapper("flutter_android", "2.0.6")
+            sdk.setDiagnosticWrapper("flutter_android", "2.0.7")
             sdk.initialize(
                 context,
                 PushPlatform.InitializeOptions(

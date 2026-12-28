@@ -147,7 +147,7 @@ public class FlutterPushPlatformPlugin: NSObject, FlutterPlugin {
 
         sdk = PushPlatform.shared
         sdk?.delegate = self
-        sdk?.setDiagnosticWrapper("flutter_ios", version: "2.0.6")
+        sdk?.setDiagnosticWrapper("flutter_ios", version: "2.0.7")
         sdk?.initialize(options) { configurationResult in
             switch configurationResult {
             case .success:
